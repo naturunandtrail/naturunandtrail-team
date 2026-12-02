@@ -1,16 +1,963 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="it">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2575.7">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Naturun & Trail - Team App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              900: '#0F291E',
+              800: '#1B4332',
+              700: '#2D6A4F',
+              600: '#40916C',
+              100: '#D8F3DC',
+              50: '#F0FDF4',
+            },
+            energy: {
+              600: '#D96B00',
+              500: '#F77F00',
+              400: '#FCBF49',
+              100: '#FFF3E0',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F3F4F6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
   </style>
 </head>
-<body>
-<p class="p1">https://ebihfiekprlgdkjqkgdb.supabase.co</p>
+<body class="text-slate-800 antialiased selection:bg-forest-700 selection:text-white">
+
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-forest-900 text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-sm font-medium border border-forest-600/40">
+      <i class="fa-solid fa-circle-check text-energy-500"></i>
+      <span id="toast-msg">Operazione completata</span>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-40 bg-forest-800 text-white shadow-lg">
+    <div class="max-w-2xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-energy-500 to-energy-600 flex items-center justify-center shadow-md shrink-0">
+            <i class="fa-solid fa-mountain-sun text-white text-lg"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base leading-tight tracking-tight">Naturun & Trail</h1>
+            <p class="text-[11px] text-forest-100/80 font-medium">Polisportiva Otello Putinati</p>
+          </div>
+        </div>
+
+        <div class="bg-forest-900/90 p-1 rounded-xl flex items-center border border-forest-700/60">
+          <button id="btn-role-athlete" onclick="setRole('athlete')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-energy-500 text-white shadow">
+            <i class="fa-solid fa-person-running mr-1"></i>Atleta
+          </button>
+          <button id="btn-role-admin" onclick="setRole('admin')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-forest-100/80 hover:text-white">
+            <i class="fa-solid fa-clipboard-user mr-1"></i>Coach
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-2.5 pt-2 border-t border-forest-700/60 flex items-center justify-between text-xs gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="text-forest-100/70 shrink-0">Profilo:</span>
+          <select id="active-athlete-select" onchange="changeActiveAthlete(this.value)" class="bg-forest-900/80 text-white font-semibold rounded-lg px-2 py-1 border border-forest-600/50 focus:outline-none text-xs truncate w-full max-w-[200px]">
+            <option value="">Nessun atleta in DB</option>
+          </select>
+        </div>
+        <span id="role-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-forest-700 text-forest-100 shrink-0">
+          Modalità Atleta
+        </span>
+      </div>
+
+      <div id="db-status-bar" class="mt-2 px-2.5 py-1.5 rounded-xl bg-forest-900/70 border border-forest-700/60 flex items-center justify-between gap-2 text-[11px]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="db-status-text" class="text-forest-100 truncate">Connessione a Supabase in corso...</span>
+        </div>
+        <button onclick="syncAllFromSupabase(true)" class="text-energy-400 hover:text-white font-bold shrink-0 flex items-center gap-1">
+          <i class="fa-solid fa-rotate"></i>Sincronizza
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="db-error-box" class="hidden max-w-2xl mx-auto px-4 pt-3">
+    <div class="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-3.5 text-xs space-y-1.5 shadow-sm">
+      <div class="flex items-center justify-between font-extrabold">
+        <span><i class="fa-solid fa-triangle-exclamation mr-1.5 text-red-600"></i>Avviso Database Supabase</span>
+        <button onclick="document.getElementById('db-error-box').classList.add('hidden')" class="text-red-500 font-bold">Chiudi</button>
+      </div>
+      <p id="db-error-detail" class="leading-relaxed break-words"></p>
+    </div>
+  </div>
+
+  <main id="app-content" class="max-w-2xl mx-auto px-4 pt-4 safe-bottom space-y-5">
+    <div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow-sm border border-slate-200/80">
+      <i class="fa-solid fa-circle-notch fa-spin text-forest-700 text-xl mb-2"></i>
+      <p class="font-semibold">Caricamento dati dal database Naturun & Trail...</p>
+    </div>
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 h-16">
+      <button onclick="setTab('allenamenti')" data-tab="allenamenti" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+        <i class="fa-solid fa-stopwatch text-lg"></i>
+        <span class="text-[10px]">Allenamenti</span>
+      </button>
+      <button onclick="setTab('gare')" data-tab="gare" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+        <i class="fa-solid fa-flag-checkered text-lg"></i>
+        <span class="text-[10px]">Gare & Auto</span>
+      </button>
+      <button onclick="setTab('sondaggi')" data-tab="sondaggi" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+        <i class="fa-solid fa-utensils text-lg"></i>
+        <span class="text-[10px]">Sondaggi</span>
+      </button>
+      <button onclick="setTab('cassa')" data-tab="cassa" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium relative">
+        <i class="fa-solid fa-wallet text-lg"></i>
+        <span class="text-[10px]">Cassa</span>
+        <span id="badge-cassa" class="hidden absolute top-2 right-4 w-2 h-2 rounded-full bg-energy-500"></span>
+      </button>
+      <button onclick="setTab('team')" data-tab="team" class="nav-btn flex flex-col items-center justify-center gap-1 text-forest-800 font-bold">
+        <i class="fa-solid fa-users text-lg"></i>
+        <span class="text-[10px]">Team</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = 'https://ebihfiekprlgdkjqkgdb.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_KmFe3bU1DwogecxD9wGvpQ_AQOxI5KK';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const state = {
+      role: 'athlete',
+      activeTab: 'team',
+      currentAthleteId: null,
+      cassaFilter: 'all',
+      isSyncing: false,
+      isConnected: false,
+      athletes: [],
+      trainings: [],
+      races: [],
+      cars: [],
+      payments: [],
+      polls: []
+    };
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const box = toast.firstElementChild;
+      const icon = box.querySelector('i');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.className = isError ? 'fa-solid fa-circle-exclamation text-red-400' : 'fa-solid fa-circle-check text-energy-500';
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function setDbBanner(status, message) {
+      const dot = document.getElementById('db-status-dot');
+      const txt = document.getElementById('db-status-text');
+      txt.textContent = message;
+      if (status === 'ok') dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+      else if (status === 'error') dot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
+      else dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+    }
+
+    function reportDbError(contextLabel, error) {
+      console.error(`[Supabase - ${contextLabel}]`, error);
+      const detail = error?.message || String(error);
+      document.getElementById('db-error-detail').textContent = `${contextLabel}: ${detail}`;
+      document.getElementById('db-error-box').classList.remove('hidden');
+      setDbBanner('error', `Errore su ${contextLabel}`);
+      showToast(`Errore database (${contextLabel})`, true);
+    }
+
+    function clearDbError() {
+      document.getElementById('db-error-box').classList.add('hidden');
+    }
+
+    async function syncAllFromSupabase(showFeedback = false) {
+      if (state.isSyncing) return;
+      state.isSyncing = true;
+      setDbBanner('sync', 'Sincronizzazione con Supabase...');
+
+      try {
+        const [resAtleti, resAllenamenti, resGare, resAuto, resPagamenti, resSondaggi] = await Promise.all([
+          db.from('atleti').select('*').order('created_at', { ascending: true }),
+          db.from('allenamenti').select('*').order('created_at', { ascending: false }),
+          db.from('gare').select('*').order('data_gara', { ascending: true }),
+          db.from('auto_trasferte').select('*').order('created_at', { ascending: true }),
+          db.from('pagamenti').select('*').order('created_at', { ascending: false }),
+          db.from('sondaggi').select('*').order('created_at', { ascending: false })
+        ]);
+
+        const firstError = [
+          ['atleti', resAtleti.error],
+          ['allenamenti', resAllenamenti.error],
+          ['gare', resGare.error],
+          ['auto_trasferte', resAuto.error],
+          ['pagamenti', resPagamenti.error],
+          ['sondaggi', resSondaggi.error]
+        ].find(([, err]) => Boolean(err));
+
+        if (firstError) throw new Error(`Tabella "${firstError[0]}": ${firstError[1].message}`);
+
+        state.athletes = resAtleti.data || [];
+        state.trainings = resAllenamenti.data || [];
+        state.races = resGare.data || [];
+        state.cars = resAuto.data || [];
+        state.payments = resPagamenti.data || [];
+        state.polls = resSondaggi.data || [];
+
+        if (state.athletes.length > 0) {
+          const exists = state.athletes.some(a => String(a.id) === String(state.currentAthleteId));
+          if (!exists) state.currentAthleteId = state.athletes[0].id;
+        } else {
+          state.currentAthleteId = null;
+        }
+
+        state.isConnected = true;
+        clearDbError();
+        setDbBanner('ok', `Supabase connesso • ${state.athletes.length} atleti, ${state.races.length} gare`);
+        populateAthleteSelector();
+        updateBadges();
+        render();
+        if (showFeedback) showToast('Dati aggiornati da Supabase');
+      } catch (err) {
+        state.isConnected = false;
+        reportDbError('Lettura database', err);
+        populateAthleteSelector();
+        updateBadges();
+        render();
+      } finally {
+        state.isSyncing = false;
+      }
+    }
+
+    function getCurrentAthlete() {
+      if (!state.currentAthleteId) return null;
+      return state.athletes.find(a => String(a.id) === String(state.currentAthleteId)) || null;
+    }
+
+    function getAthleteDisplayName(athlete) {
+      if (!athlete) return '';
+      return `${athlete.nome || ''} ${athlete.cognome || ''}`.trim();
+    }
+
+    function getAthleteNameById(id) {
+      const a = state.athletes.find(x => String(x.id) === String(id));
+      return a ? getAthleteDisplayName(a) : 'Atleta';
+    }
+
+    function getCertStatus(dateStr) {
+      if (!dateStr) return { label: 'Non impostato', color: 'bg-slate-100 text-slate-600 border-slate-200', icon: 'fa-circle-question', days: null };
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const exp = new Date(dateStr + 'T00:00:00');
+      const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return { label: 'Scaduto', color: 'bg-red-100 text-red-700 border-red-200', icon: 'fa-circle-exclamation', days: diffDays };
+      if (diffDays <= 30) return { label: `Scade tra ${diffDays} gg`, color: 'bg-amber-100 text-amber-800 border-amber-200', icon: 'fa-triangle-exclamation', days: diffDays };
+      return { label: 'Valido', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: 'fa-shield-check', days: diffDays };
+    }
+
+    function formatDateIT(dateStr) {
+      if (!dateStr) return 'Data N/D';
+      const parts = String(dateStr).split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return '';
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      return diff >= 0 ? `-${diff} gg` : 'Conclusa';
+    }
+
+    function parseJsonArray(val) {
+      if (Array.isArray(val)) return val;
+      if (typeof val === 'string' && val.trim()) {
+        try {
+          const parsed = JSON.parse(val);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      return [];
+    }
+
+    function renderNoAthleteBanner() {
+      return `
+        <div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="font-extrabold"><i class="fa-solid fa-user-plus mr-1 text-energy-600"></i>Nessun profilo atleta presente</p>
+            <p class="mt-0.5 text-amber-800">Vai nella scheda <strong>Team</strong> per creare il primo atleta direttamente dal telefono.</p>
+          </div>
+          <button onclick="setTab('team')" class="bg-forest-800 text-white font-bold px-3.5 py-2 rounded-xl shrink-0">Crea Atleta</button>
+        </div>
+      `;
+    }
+
+    function populateAthleteSelector() {
+      const sel = document.getElementById('active-athlete-select');
+      if (state.athletes.length === 0) {
+        sel.innerHTML = `<option value="">Nessun atleta in DB</option>`;
+        return;
+      }
+      sel.innerHTML = state.athletes.map(a =>
+        `<option value="${a.id}" ${String(a.id) === String(state.currentAthleteId) ? 'selected' : ''}>${getAthleteDisplayName(a)}</option>`
+      ).join('');
+    }
+
+    function changeActiveAthlete(id) {
+      state.currentAthleteId = id || null;
+      updateBadges();
+      render();
+      const ath = getCurrentAthlete();
+      if (ath) showToast(`Profilo attivo: ${getAthleteDisplayName(ath)}`);
+    }
+
+    function setRole(role) {
+      state.role = role;
+      const btnAth = document.getElementById('btn-role-athlete');
+      const btnAdm = document.getElementById('btn-role-admin');
+      const badge = document.getElementById('role-badge');
+      if (role === 'athlete') {
+        btnAth.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-energy-500 text-white shadow';
+        btnAdm.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-forest-100/80 hover:text-white';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-forest-700 text-forest-100 shrink-0';
+        badge.textContent = 'Modalità Atleta';
+      } else {
+        btnAdm.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-energy-500 text-white shadow';
+        btnAth.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-forest-100/80 hover:text-white';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-energy-500/20 text-energy-400 border border-energy-500/40 shrink-0';
+        badge.textContent = 'Admin / Coach';
+      }
+      render();
+    }
+
+    function setTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.remove('text-slate-400', 'font-medium');
+          btn.classList.add('text-forest-800', 'font-bold');
+        } else {
+          btn.classList.add('text-slate-400', 'font-medium');
+          btn.classList.remove('text-forest-800', 'font-bold');
+        }
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateBadges() {
+      const ath = getCurrentAthlete();
+      const badgeCassa = document.getElementById('badge-cassa');
+      const hasPending = ath
+        ? state.payments.some(p => p.stato === 'Da saldare' && (p.atleta_nome || '').toLowerCase().includes(ath.nome.toLowerCase()))
+        : state.payments.some(p => p.stato === 'Da saldare');
+      badgeCassa.classList.toggle('hidden', !hasPending);
+    }
+
+    function renderAllenamenti() {
+      const ath = getCurrentAthlete();
+      const cert = ath ? getCertStatus(ath.scadenza_certificato) : null;
+      const nextRace = state.races[0] || null;
+      const collectiveList = state.trainings.filter(t => (t.tipo || 'Collettivo') === 'Collettivo');
+      const personalList = state.trainings.filter(t => t.tipo === 'Personalizzato');
+
+      return `
+        ${!ath ? renderNoAthleteBanner() : ''}
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-gradient-to-br from-forest-800 to-forest-700 text-white p-3.5 rounded-2xl shadow-md">
+            <div class="flex items-center justify-between text-forest-100/80 text-xs font-medium">
+              <span>Prossima Gara</span>
+              ${nextRace ? `<span class="bg-energy-500 text-white font-extrabold px-2 py-0.5 rounded-full text-[11px]">${daysUntil(nextRace.data_gara)}</span>` : ''}
+            </div>
+            <p class="font-bold text-sm mt-1.5 truncate">${nextRace ? nextRace.nome : 'Nessuna gara inserita'}</p>
+            <p class="text-[11px] text-forest-100/80 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${nextRace ? formatDateIT(nextRace.data_gara) : 'Aggiungi in Gare'}</p>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500 font-medium">Certificato Medico</span>
+              <i class="fa-solid ${cert ? cert.icon : 'fa-id-card'} ${cert?.days < 0 ? 'text-red-600' : cert?.days <= 30 ? 'text-amber-500' : 'text-emerald-600'}"></i>
+            </div>
+            <div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-xs font-bold border ${cert ? cert.color : 'bg-slate-100 text-slate-500 border-slate-200'}">${cert ? cert.label : 'Seleziona atleta'}</span>
+              <p class="text-[11px] text-slate-400 mt-1">${ath?.scadenza_certificato ? `Scad: ${formatDateIT(ath.scadenza_certificato)}` : 'Scadenza N/D'}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-sm text-forest-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-energy-500 text-white flex items-center justify-center"><i class="fa-solid fa-plus"></i></span>
+              Nuovo Allenamento
+            </h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tipo seduta</label>
+              <select id="trn-tipo" onchange="toggleTrainingAthleteField()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+                <option value="Collettivo">Collettivo (aperto al team)</option>
+                <option value="Personalizzato">Personalizzato (21K / Maratona / Ultra)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Categoria / Obiettivo</label>
+              <select id="trn-categoria" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+                <option value="Tutti">Tutti</option>
+                <option value="21K">21K (Mezza Maratona)</option>
+                <option value="Maratona">Maratona (42.2K)</option>
+                <option value="Ultra">Ultra / Trail</option>
+              </select>
+            </div>
+            <div id="trn-athlete-wrap" class="hidden sm:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Atleta assegnato</label>
+              <select id="trn-atleta" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+                <option value="">-- Seleziona atleta --</option>
+                ${state.athletes.map(a => `<option value="${a.id}" ${String(a.id) === String(state.currentAthleteId) ? 'selected' : ''}>${getAthleteDisplayName(a)}</option>`).join('')}
+              </select>
+            </div>
+            <input id="trn-titolo" type="text" placeholder="Titolo (es. Ripetute in pista o Lungo 28K)" class="sm:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="trn-data-ora" type="text" placeholder="Giorno e ora (es. Martedì 18:45)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="trn-luogo" type="text" placeholder="Luogo ritrovo o percorso" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <textarea id="trn-desc" rows="2" placeholder="Dettaglio lavoro, ritmi, recuperi o note..." class="sm:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5"></textarea>
+          </div>
+          <button onclick="createTraining()" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Salva Allenamento su Supabase
+          </button>
+        </div>
+
+        <section class="space-y-3">
+          <h2 class="font-extrabold text-base text-forest-900"><i class="fa-solid fa-people-group text-energy-500 mr-1.5"></i>Allenamenti Collettivi (${collectiveList.length})</h2>
+          ${collectiveList.length === 0 ? `<div class="bg-white rounded-2xl p-5 text-center border border-dashed border-slate-300 text-xs text-slate-500">Nessun allenamento collettivo salvato.</div>` : collectiveList.map(tr => {
+            const participants = parseJsonArray(tr.partecipanti);
+            const isJoined = ath ? participants.some(id => String(id) === String(ath.id)) : false;
+            const names = participants.map(id => getAthleteNameById(id).split(' ')[0]).filter(Boolean);
+            return `
+              <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="inline-block text-[11px] font-bold text-forest-700 bg-forest-50 px-2.5 py-0.5 rounded-full">${tr.data_ora || 'Orario da definire'}</span>
+                    <h3 class="font-bold text-slate-900 text-base mt-1">${tr.titolo}</h3>
+                    ${tr.luogo ? `<p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot text-energy-500 mr-1"></i>${tr.luogo}</p>` : ''}
+                  </div>
+                  <button onclick="deleteRecord('allenamenti', '${tr.id}', 'Allenamento eliminato')" class="text-slate-400 hover:text-red-600 p-1.5"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                </div>
+                ${tr.descrizione ? `<p class="text-xs text-slate-600">${tr.descrizione}</p>` : ''}
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div class="text-xs text-slate-500"><span class="font-bold text-forest-800">${participants.length}</span> presenti${names.length ? `: ${names.join(', ')}` : ''}</div>
+                  <button onclick="toggleTrainingAttendance('${tr.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isJoined ? 'bg-forest-700 text-white' : 'bg-slate-100 text-slate-700'}">
+                    ${isJoined ? 'Ci sono!' : 'Partecipa'}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="font-extrabold text-base text-forest-900"><i class="fa-solid fa-route text-forest-700 mr-1.5"></i>Schede Personalizzate (${personalList.length})</h2>
+          ${personalList.length === 0 ? `<div class="bg-white rounded-2xl p-5 text-center border border-dashed border-slate-300 text-xs text-slate-500">Nessuna scheda personalizzata salvata.</div>` : personalList.map(tr => `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="bg-forest-800 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">${tr.categoria || 'Gara'}</span>
+                  <span class="text-xs font-bold text-forest-800 ml-1">${tr.atleta_id ? getAthleteNameById(tr.atleta_id) : 'Categoria'}</span>
+                  <h3 class="font-bold text-sm text-slate-900 mt-1">${tr.titolo}</h3>
+                </div>
+                <button onclick="deleteRecord('allenamenti', '${tr.id}', 'Scheda eliminata')" class="text-slate-400 hover:text-red-600 p-1.5"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              </div>
+              ${tr.descrizione ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5">${tr.descrizione}</p>` : ''}
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
+
+    function toggleTrainingAthleteField() {
+      const tipo = document.getElementById('trn-tipo')?.value;
+      document.getElementById('trn-athlete-wrap')?.classList.toggle('hidden', tipo !== 'Personalizzato');
+    }
+
+    async function createTraining() {
+      const tipo = document.getElementById('trn-tipo').value;
+      const categoria = document.getElementById('trn-categoria').value;
+      const titolo = document.getElementById('trn-titolo').value.trim();
+      const data_ora = document.getElementById('trn-data-ora').value.trim();
+      const luogo = document.getElementById('trn-luogo').value.trim();
+      const descrizione = document.getElementById('trn-desc').value.trim();
+      const atletaVal = document.getElementById('trn-atleta')?.value || '';
+      if (!titolo) return showToast('Inserisci il titolo dell\'allenamento', true);
+      const ath = getCurrentAthlete();
+      const { data, error } = await db.from('allenamenti').insert([{
+        titolo, tipo, categoria,
+        data_ora: data_ora || null,
+        luogo: luogo || null,
+        descrizione: descrizione || null,
+        atleta_id: tipo === 'Personalizzato' && atletaVal ? atletaVal : null,
+        partecipanti: tipo === 'Collettivo' && ath ? [ath.id] : []
+      }]).select().single();
+      if (error) return reportDbError('Salvataggio allenamento', error);
+      state.trainings.unshift(data);
+      render();
+      showToast('Allenamento salvato su Supabase!');
+    }
+
+    async function toggleTrainingAttendance(trainingId) {
+      const ath = getCurrentAthlete();
+      if (!ath) return showToast('Crea o seleziona prima un atleta nella scheda Team', true);
+      const tr = state.trainings.find(t => String(t.id) === String(trainingId));
+      if (!tr) return;
+      let participants = parseJsonArray(tr.partecipanti).map(String);
+      const athStr = String(ath.id);
+      const joinedNow = !participants.includes(athStr);
+      participants = joinedNow ? [...participants, ath.id] : participants.filter(id => id !== athStr);
+      const { error } = await db.from('allenamenti').update({ partecipanti: participants }).eq('id', trainingId);
+      if (error) return reportDbError('Aggiornamento presenza', error);
+      tr.partecipanti = participants;
+      render();
+      showToast(joinedNow ? 'Presenza confermata!' : 'Presenza rimossa');
+    }
+
+    function renderGare() {
+      const ath = getCurrentAthlete();
+      return `
+        ${!ath ? renderNoAthleteBanner() : ''}
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+          <h2 class="font-extrabold text-sm text-forest-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-energy-500 text-white flex items-center justify-center"><i class="fa-solid fa-flag-checkered"></i></span>
+            Aggiungi Nuova Gara
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <input id="race-nome" type="text" placeholder="Nome gara (es. Mezza di Ferrara)" class="sm:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="race-data" type="date" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="race-quota" type="number" step="0.50" min="0" placeholder="Quota iscrizione (€)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="race-distanza" type="text" placeholder="Distanza (es. 21K, 42K)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="race-luogo" type="text" placeholder="Località / Città" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+          </div>
+          <button onclick="createRace()" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">
+            <i class="fa-solid fa-plus mr-1.5"></i>Salva Gara su Supabase
+          </button>
+        </div>
+
+        ${state.races.length === 0 ? `<div class="bg-white rounded-2xl p-5 text-center border border-dashed border-slate-300 text-xs text-slate-500">Nessuna gara in calendario.</div>` : state.races.map(race => {
+          const enrolled = parseJsonArray(race.iscritti);
+          const isRegistered = ath ? enrolled.some(id => String(id) === String(ath.id)) : false;
+          const raceCars = state.cars.filter(c => String(c.gara_id) === String(race.id));
+          return `
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+              <div class="p-4 bg-gradient-to-r from-forest-800 to-forest-700 text-white">
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <span>${formatDateIT(race.data_gara)} (${daysUntil(race.data_gara)})</span>
+                  <span class="bg-energy-500 font-extrabold px-2.5 py-0.5 rounded-full">Quota: €${Number(race.quota || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex items-start justify-between gap-2 mt-1.5">
+                  <h3 class="font-extrabold text-base">${race.nome}</h3>
+                  <button onclick="deleteRecord('gare', '${race.id}', 'Gara eliminata')" class="text-white/70 hover:text-white"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                </div>
+                <p class="text-xs text-forest-100 mt-1">${race.luogo || ''} ${race.distanza ? '• ' + race.distanza : ''}</p>
+              </div>
+              <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800">Iscritti (${enrolled.length})</span>
+                <button onclick="toggleRaceRegistration('${race.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isRegistered ? 'bg-emerald-100 text-emerald-800' : 'bg-energy-500 text-white'}">
+                  ${isRegistered ? 'Iscritto' : 'Iscrivimi'}
+                </button>
+              </div>
+              <div class="p-4 bg-slate-50/70 space-y-2.5">
+                <h4 class="text-xs font-extrabold text-forest-800">Auto Trasferta (${raceCars.length})</h4>
+                ${raceCars.map(car => {
+                  const passengers = parseJsonArray(car.passeggeri);
+                  const freeSeats = Math.max(0, Number(car.posti_totali || 4) - passengers.length);
+                  const isPassenger = ath ? passengers.some(id => String(id) === String(ath.id)) : false;
+                  return `
+                    <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <p class="font-bold">${car.autista} ${car.auto_modello ? '• ' + car.auto_modello : ''}</p>
+                        <p class="text-[11px] text-slate-500">Posti liberi: ${freeSeats}</p>
+                      </div>
+                      <button onclick="toggleCarPassenger('${car.id}')" class="px-3 py-1.5 rounded-lg font-bold ${isPassenger ? 'bg-red-50 text-red-700' : 'bg-forest-800 text-white'}">
+                        ${isPassenger ? 'Libera' : 'Prenota'}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+                <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+                  <input id="car-driver-${race.id}" type="text" value="${ath ? getAthleteDisplayName(ath) : ''}" placeholder="Autista" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2" />
+                  <input id="car-model-${race.id}" type="text" placeholder="Auto" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2" />
+                  <select id="car-seats-${race.id}" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-semibold">
+                    <option value="3" selected>3 posti</option>
+                    <option value="4">4 posti</option>
+                    <option value="5">5 posti</option>
+                  </select>
+                  <button onclick="addCarToRace('${race.id}')" class="bg-forest-700 text-white font-bold rounded-xl px-3 py-2">+ Aggiungi auto</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    async function createRace() {
+      const nome = document.getElementById('race-nome').value.trim();
+      const data_gara = document.getElementById('race-data').value;
+      const distanza = document.getElementById('race-distanza').value.trim();
+      const luogo = document.getElementById('race-luogo').value.trim();
+      const quota = Number(document.getElementById('race-quota').value || 0);
+      if (!nome || !data_gara) return showToast('Inserisci nome e data della gara', true);
+      const { data, error } = await db.from('gare').insert([{ nome, data_gara, distanza: distanza || null, luogo: luogo || null, quota, iscritti: [] }]).select().single();
+      if (error) return reportDbError('Salvataggio gara', error);
+      state.races.push(data);
+      state.races.sort((a, b) => String(a.data_gara).localeCompare(String(b.data_gara)));
+      render();
+      showToast('Gara salvata su Supabase!');
+    }
+
+    async function toggleRaceRegistration(raceId) {
+      const ath = getCurrentAthlete();
+      if (!ath) return showToast('Crea o seleziona prima un atleta nella scheda Team', true);
+      const race = state.races.find(r => String(r.id) === String(raceId));
+      if (!race) return;
+      let enrolled = parseJsonArray(race.iscritti).map(String);
+      const athStr = String(ath.id);
+      const isCurrentlyEnrolled = enrolled.includes(athStr);
+      enrolled = isCurrentlyEnrolled ? enrolled.filter(id => id !== athStr) : [...enrolled, ath.id];
+      const { error } = await db.from('gare').update({ iscritti: enrolled }).eq('id', raceId);
+      if (error) return reportDbError('Aggiornamento iscrizione gara', error);
+      race.iscritti = enrolled;
+      if (!isCurrentlyEnrolled && Number(race.quota || 0) > 0) {
+        const { data: payData } = await db.from('pagamenti').insert([{
+          atleta_nome: getAthleteDisplayName(ath),
+          causale: `Iscrizione gara: ${race.nome}`,
+          importo: Number(race.quota),
+          stato: 'Da saldare'
+        }]).select().single();
+        if (payData) {
+          state.payments.unshift(payData);
+          updateBadges();
+        }
+      }
+      render();
+      showToast(isCurrentlyEnrolled ? 'Iscrizione rimossa' : 'Iscrizione confermata!');
+    }
+
+    async function addCarToRace(raceId) {
+      const autista = document.getElementById(`car-driver-${raceId}`).value.trim();
+      const auto_modello = document.getElementById(`car-model-${raceId}`).value.trim();
+      const posti_totali = Number(document.getElementById(`car-seats-${raceId}`).value || 4);
+      if (!autista) return showToast('Inserisci il nome dell\'autista', true);
+      const { data, error } = await db.from('auto_trasferte').insert([{ gara_id: raceId, autista, auto_modello: auto_modello || null, posti_totali, passeggeri: [] }]).select().single();
+      if (error) return reportDbError('Inserimento auto trasferta', error);
+      state.cars.push(data);
+      render();
+      showToast('Auto aggiunta!');
+    }
+
+    async function toggleCarPassenger(carId) {
+      const ath = getCurrentAthlete();
+      if (!ath) return showToast('Crea o seleziona prima un atleta nella scheda Team', true);
+      const car = state.cars.find(c => String(c.id) === String(carId));
+      if (!car) return;
+      let passengers = parseJsonArray(car.passeggeri).map(String);
+      const athStr = String(ath.id);
+      const totalSeats = Number(car.posti_totali || 4);
+      const booked = !passengers.includes(athStr);
+      if (booked && passengers.length >= totalSeats) return showToast('Nessun posto libero', true);
+      passengers = booked ? [...passengers, ath.id] : passengers.filter(id => id !== athStr);
+      const { error } = await db.from('auto_trasferte').update({ passeggeri: passengers }).eq('id', carId);
+      if (error) return reportDbError('Aggiornamento posti auto', error);
+      car.passeggeri = passengers;
+      render();
+      showToast(booked ? 'Posto prenotato!' : 'Posto liberato');
+    }
+
+    function renderSondaggi() {
+      const ath = getCurrentAthlete();
+      return `
+        ${!ath ? renderNoAthleteBanner() : ''}
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+          <h2 class="font-extrabold text-sm text-forest-900">Nuovo Sondaggio del Team</h2>
+          <div class="space-y-2 text-xs">
+            <input id="poll-question" type="text" placeholder="Domanda (es. Cena sociale: quale venerdì?)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="poll-opt-1" type="text" placeholder="Opzione 1" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="poll-opt-2" type="text" placeholder="Opzione 2" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+          </div>
+          <button onclick="createPoll()" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">Pubblica Sondaggio</button>
+        </div>
+
+        ${state.polls.length === 0 ? `<div class="bg-white rounded-2xl p-5 text-center border border-dashed border-slate-300 text-xs text-slate-500">Nessun sondaggio attivo.</div>` : state.polls.map(poll => {
+          const options = parseJsonArray(poll.opzioni);
+          const totalVotes = options.reduce((sum, opt) => sum + parseJsonArray(opt.voti).length, 0);
+          return `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-forest-800">${totalVotes} voti</span>
+                <button onclick="deleteRecord('sondaggi', '${poll.id}', 'Sondaggio eliminato')" class="text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              </div>
+              <h3 class="font-extrabold text-sm text-slate-900">${poll.domanda}</h3>
+              <div class="space-y-2">
+                ${options.map((opt, idx) => {
+                  const votes = parseJsonArray(opt.voti);
+                  const pct = totalVotes > 0 ? Math.round((votes.length / totalVotes) * 100) : 0;
+                  const hasVoted = ath ? votes.some(v => String(v) === String(ath.id)) : false;
+                  return `
+                    <button onclick="votePollOption('${poll.id}', ${idx})" class="w-full text-left rounded-xl border p-3 text-xs flex items-center justify-between ${hasVoted ? 'border-forest-700 bg-forest-50 font-bold' : 'border-slate-200 bg-white'}">
+                      <span>${opt.testo}</span>
+                      <span>${pct}% (${votes.length})</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    async function createPoll() {
+      const domanda = document.getElementById('poll-question').value.trim();
+      const o1 = document.getElementById('poll-opt-1').value.trim();
+      const o2 = document.getElementById('poll-opt-2').value.trim();
+      if (!domanda || !o1 || !o2) return showToast('Inserisci domanda e almeno 2 opzioni', true);
+      const { data, error } = await db.from('sondaggi').insert([{ domanda, opzioni: [{ testo: o1, voti: [] }, { testo: o2, voti: [] }], attivo: true }]).select().single();
+      if (error) return reportDbError('Creazione sondaggio', error);
+      state.polls.unshift(data);
+      render();
+      showToast('Sondaggio pubblicato!');
+    }
+
+    async function votePollOption(pollId, optionIndex) {
+      const ath = getCurrentAthlete();
+      if (!ath) return showToast('Crea o seleziona prima un atleta nella scheda Team', true);
+      const poll = state.polls.find(p => String(p.id) === String(pollId));
+      if (!poll) return;
+      const options = parseJsonArray(poll.opzioni).map(opt => ({
+        testo: opt.testo,
+        voti: parseJsonArray(opt.voti).filter(id => String(id) !== String(ath.id))
+      }));
+      options[optionIndex].voti.push(ath.id);
+      const { error } = await db.from('sondaggi').update({ opzioni: options }).eq('id', pollId);
+      if (error) return reportDbError('Registrazione voto', error);
+      poll.opzioni = options;
+      render();
+      showToast('Voto salvato!');
+    }
+
+    function renderCassa() {
+      const ath = getCurrentAthlete();
+      const saldatoTot = state.payments.filter(p => p.stato === 'Saldato').reduce((a, p) => a + Number(p.importo || 0), 0);
+      const daSaldareTot = state.payments.filter(p => p.stato !== 'Saldato').reduce((a, p) => a + Number(p.importo || 0), 0);
+      return `
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-emerald-700 text-white p-3.5 rounded-2xl">
+            <p class="text-xs text-emerald-100">Saldato</p>
+            <p class="text-xl font-black">€${saldatoTot.toFixed(2)}</p>
+          </div>
+          <div class="bg-energy-500 text-white p-3.5 rounded-2xl">
+            <p class="text-xs text-amber-100">Da Saldare</p>
+            <p class="text-xl font-black">€${daSaldareTot.toFixed(2)}</p>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+          <h2 class="font-extrabold text-sm text-forest-900">Registra Quota / Pagamento</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <input id="pay-athlete-name" type="text" value="${ath ? getAthleteDisplayName(ath) : ''}" placeholder="Nome e cognome atleta" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="pay-amount" type="number" step="0.50" min="0" placeholder="Importo (€)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="pay-causale" type="text" placeholder="Causale (es. Tessera UISP, Quota)" class="sm:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <select id="pay-status" class="sm:col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+              <option value="Da saldare">Da saldare</option>
+              <option value="Saldato">Saldato</option>
+            </select>
+          </div>
+          <button onclick="createPayment()" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">Salva Movimento</button>
+        </div>
+        <div class="space-y-2.5">
+          ${state.payments.map(p => `
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <p class="font-extrabold text-forest-900">${p.atleta_nome}</p>
+                <p class="text-slate-700">${p.causale}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-sm">€${Number(p.importo || 0).toFixed(2)}</span>
+                <button onclick="togglePaymentStatus('${p.id}')" class="px-3 py-1.5 rounded-xl font-bold ${p.stato === 'Saldato' ? 'bg-emerald-100 text-emerald-800' : 'bg-energy-500 text-white'}">${p.stato}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function createPayment() {
+      const atleta_nome = document.getElementById('pay-athlete-name').value.trim();
+      const causale = document.getElementById('pay-causale').value.trim();
+      const importo = Number(document.getElementById('pay-amount').value);
+      const stato = document.getElementById('pay-status').value;
+      if (!atleta_nome || !causale || !importo) return showToast('Compila atleta, causale e importo', true);
+      const { data, error } = await db.from('pagamenti').insert([{ atleta_nome, causale, importo, stato }]).select().single();
+      if (error) return reportDbError('Salvataggio pagamento', error);
+      state.payments.unshift(data);
+      updateBadges();
+      render();
+      showToast('Pagamento salvato!');
+    }
+
+    async function togglePaymentStatus(paymentId) {
+      const p = state.payments.find(x => String(x.id) === String(paymentId));
+      if (!p) return;
+      const nextStatus = p.stato === 'Saldato' ? 'Da saldare' : 'Saldato';
+      const { error } = await db.from('pagamenti').update({ stato: nextStatus }).eq('id', paymentId);
+      if (error) return reportDbError('Aggiornamento pagamento', error);
+      p.stato = nextStatus;
+      updateBadges();
+      render();
+      showToast(`Stato: ${nextStatus}`);
+    }
+
+    function renderTeam() {
+      return `
+        <div>
+          <h2 class="font-extrabold text-lg text-forest-900">Anagrafica Atleti & Certificati</h2>
+          <p class="text-xs text-slate-500">${state.athletes.length} atleti salvati su Supabase</p>
+        </div>
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+          <h3 class="font-extrabold text-sm text-forest-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-energy-500 text-white flex items-center justify-center"><i class="fa-solid fa-user-plus"></i></span>
+            Nuovo Atleta nel Team
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <input id="ath-nome" type="text" placeholder="Nome *" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="ath-cognome" type="text" placeholder="Cognome *" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="ath-obiettivo" type="text" placeholder="Obiettivo (es. 21K, Maratona)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <input id="ath-cert" type="date" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+            <select id="ath-uisp" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+              <option value="Da fare">Tessera UISP: Da fare</option>
+              <option value="Pagata">Tessera UISP: Pagata</option>
+            </select>
+            <select id="ath-fidal" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+              <option value="Da fare">Tessera FIDAL: Da fare</option>
+              <option value="Pagata">Tessera FIDAL: Pagata</option>
+              <option value="Non richiesta">Tessera FIDAL: Non richiesta</option>
+            </select>
+          </div>
+          <button onclick="createAthlete()" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-bold py-2.5 rounded-xl text-xs transition shadow">
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Salva Atleta su Supabase
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          ${state.athletes.map(a => {
+            const cert = getCertStatus(a.scadenza_certificato);
+            const isSelected = String(a.id) === String(state.currentAthleteId);
+            return `
+              <div class="bg-white rounded-2xl p-4 shadow-sm border ${isSelected ? 'border-forest-700 ring-2 ring-forest-700/15' : 'border-slate-200/80'} space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 class="font-extrabold text-sm text-slate-900">${getAthleteDisplayName(a)}</h4>
+                    <p class="text-xs text-forest-700 font-semibold">${a.obiettivo || 'Obiettivo N/D'}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold border ${cert.color}">${cert.label}</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <button onclick="changeActiveAthlete('${a.id}')" class="px-3 py-1.5 rounded-xl font-bold ${isSelected ? 'bg-forest-800 text-white' : 'bg-forest-50 text-forest-800'}">
+                    ${isSelected ? 'Profilo Attivo' : 'Usa profilo'}
+                  </button>
+                  <button onclick="deleteRecord('atleti', '${a.id}', 'Atleta eliminato')" class="text-red-600 font-bold px-2.5 py-1.5">Elimina</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function createAthlete() {
+      const nome = document.getElementById('ath-nome').value.trim();
+      const cognome = document.getElementById('ath-cognome').value.trim();
+      const obiettivo = document.getElementById('ath-obiettivo').value.trim();
+      const scadenza_certificato = document.getElementById('ath-cert').value || null;
+      const tessera_uisp = document.getElementById('ath-uisp').value;
+      const tessera_fidal = document.getElementById('ath-fidal').value;
+      if (!nome || !cognome) return showToast('Inserisci nome e cognome', true);
+      const { data, error } = await db.from('atleti').insert([{
+        nome, cognome, ruolo: 'Atleta',
+        obiettivo: obiettivo || null,
+        scadenza_certificato,
+        tessera_uisp, tessera_fidal
+      }]).select().single();
+      if (error) return reportDbError('Inserimento atleta', error);
+      state.athletes.push(data);
+      if (!state.currentAthleteId) state.currentAthleteId = data.id;
+      populateAthleteSelector();
+      updateBadges();
+      render();
+      showToast(`${getAthleteDisplayName(data)} salvato su Supabase!`);
+    }
+
+    async function deleteRecord(tableName, recordId, successMessage) {
+      const { error } = await db.from(tableName).delete().eq('id', recordId);
+      if (error) return reportDbError(`Eliminazione da ${tableName}`, error);
+      if (tableName === 'atleti') {
+        state.athletes = state.athletes.filter(x => String(x.id) !== String(recordId));
+        if (String(state.currentAthleteId) === String(recordId)) state.currentAthleteId = state.athletes[0]?.id || null;
+        populateAthleteSelector();
+      } else if (tableName === 'allenamenti') {
+        state.trainings = state.trainings.filter(x => String(x.id) !== String(recordId));
+      } else if (tableName === 'gare') {
+        state.races = state.races.filter(x => String(x.id) !== String(recordId));
+      } else if (tableName === 'auto_trasferte') {
+        state.cars = state.cars.filter(x => String(x.id) !== String(recordId));
+      } else if (tableName === 'pagamenti') {
+        state.payments = state.payments.filter(x => String(x.id) !== String(recordId));
+      } else if (tableName === 'sondaggi') {
+        state.polls = state.polls.filter(x => String(x.id) !== String(recordId));
+      }
+      updateBadges();
+      render();
+      showToast(successMessage || 'Elemento eliminato');
+    }
+
+    function render() {
+      const container = document.getElementById('app-content');
+      if (state.activeTab === 'allenamenti') container.innerHTML = renderAllenamenti();
+      else if (state.activeTab === 'gare') container.innerHTML = renderGare();
+      else if (state.activeTab === 'sondaggi') container.innerHTML = renderSondaggi();
+      else if (state.activeTab === 'cassa') container.innerHTML = renderCassa();
+      else if (state.activeTab === 'team') container.innerHTML = renderTeam();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncAllFromSupabase(false);
+    });
+  </script>
 </body>
 </html>
